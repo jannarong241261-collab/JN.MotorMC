@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JN ยานยนต์ (เจ เอ็น ยานยนต์) - ศูนย์รวมรถจักรยานยนต์และอะไหล่ครบวงจร</title>
+
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- โหลดฟอนต์ภาษาไทย Prompt และ Kanit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- โหลด Font Awesome สำหรับไอคอน -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        prompt: ['Prompt', 'sans-serif'],
+                        kanit: ['Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        jn: {
+                            primary: '#00A8C6',     // ฟ้าน้ำทะเลหลัก
+                            secondary: '#00839B',   // ฟ้าน้ำทะเลเข้มขึ้นเล็กน้อย
+                            light: '#B2EBF2',       // ฟ้าน้ำทะเลอ่อน
+                            soft: '#E0F7FA',        // พื้นหลังฟ้าน้ำทะเลอ่อนมาก
+                            mist: '#F0FBFF',        // โทนขาวอมฟ้าน้ำทะเล
+                            dark: '#2C3E50',        // เทาเข้มหลักของโลโก้
+                            slate: '#37474F',       // เทาเข้มรอง
+                            accent: '#E11D48',      // สีแดงเน้นป้ายโปรโมชัน/ราคา
+                            gold: '#FACC15',        // สีเหลืองทองเน้นตัวเลขราคา
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Kanit', sans-serif;
+            background-color: #E0F7FA;
+            color: #2C3E50;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Kanit', 'Prompt', sans-serif;
+        }
+
+        /* พื้นหลังโทนฟ้าน้ำทะเลอ่อนพร้อมลวดลายแสงและเรขาคณิตแบบนุ่มนวล */
+        .sea-blue-bg {
+            background:
+                radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.75) 0%, transparent 38%),
+                radial-gradient(circle at 88% 12%, rgba(0, 168, 198, 0.16) 0%, transparent 42%),
+                radial-gradient(circle at 82% 85%, rgba(128, 222, 234, 0.45) 0%, transparent 45%),
+                linear-gradient(155deg, #E0F7FA 0%, #CFF4F9 48%, #B2EBF2 100%);
+        }
+
+        .sea-wave-overlay {
+            background-image:
+                linear-gradient(125deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 50%),
+                repeating-linear-gradient(
+                    -45deg,
+                    rgba(0, 168, 198, 0.04) 0px,
+                    rgba(0, 168, 198, 0.04) 2px,
+                    transparent 2px,
+                    transparent 18px
+                );
+        }
+
+        .product-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+
+        .product-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 20px 35px -12px rgba(0, 131, 155, 0.24);
+        }
+
+        .price-pill {
+            background: linear-gradient(135deg, #F43F5E 0%, #BE123C 100%);
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-animate {
+            animation: fadeInModal 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="sea-blue-bg min-h-screen flex flex-col">
+
+    <!-- Input ซ่อนสำหรับให้เจ้าของร้านอัปโหลดรูปภาพจริงของแต่ละสินค้า -->
+    <input type="file" id="store-image-uploader" accept="image/*" class="hidden" onchange="handleStoreImageFile(event)">
+
+    <!-- =========================================================
+         1. แถบนำทางด้านบน (Sticky Header) พร้อมเมนูแยกตามหมวดหมู่สินค้าและค้นหา
+    ========================================================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-cyan-200/90 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+
+                <!-- โลโก้ JN เจ เอ็น ยานยนต์ (อิงรูปแบบโลโก้ต้นฉบับโทนฟ้าน้ำทะเล + เทาเข้ม) -->
+                <a href="#top" onclick="selectCategoryAndScroll('all', '#top')" class="flex items-center gap-2.5 sm:gap-3 shrink-0 group focus:outline-none">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-jn-soft via-cyan-100 to-jn-light border border-jn-primary/30 flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                        <svg viewBox="0 0 120 100" class="w-10 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="โลโก้ JN ยานยนต์">
+                            <!-- ตัวอักษร J สีฟ้าน้ำทะเล -->
+                            <path d="M44 14 H66 V64 C66 79 56 87 41 87 C28 87 20 80 18 69 L32 65 C33 71 36 74 41 74 C47 74 50 70 50 63 V14 Z" fill="#00A8C6"/>
+                            <!-- ตัวอักษร N สีเทาเข้ม -->
+                            <path d="M72 14 H86 L104 60 V14 H116 V86 H103 L84 39 V86 H72 V14 Z" fill="#2C3E50"/>
+                            <!-- ไอคอนมอเตอร์ไซค์ฝั่งซ้าย -->
+                            <path d="M12 46 C20 35 32 30 43 32 L38 40 C30 39 22 43 16 50 Z" fill="#00A8C6"/>
+                            <path d="M14 52 C24 44 37 44 47 50 L43 57 C35 53 25 53 16 58 Z" fill="#2C3E50"/>
+                            <circle cx="17" cy="67" r="10" fill="none" stroke="#2C3E50" stroke-width="4.5"/>
+                        </svg>
+                    </div>
+                    <div class="leading-tight">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-lg sm:text-xl font-extrabold text-jn-dark tracking-tight">JN</span>
+                            <span class="text-base sm:text-lg font-extrabold text-jn-primary">ยานยนต์</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">เจ เอ็น ยานยนต์ • มอเตอร์ไซค์ & อะไหล่</p>
+                    </div>
+                </a>
+
+                <!-- เมนูนำทางบนหน้าจอ Desktop -->
+                <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5" aria-label="เมนูหลัก">
+                    <button type="button" onclick="selectCategoryAndScroll('all', '#products-section')" class="nav-link-btn px-3 py-2 rounded-xl text-sm font-semibold text-jn-dark hover:bg-jn-soft hover:text-jn-secondary transition">
+                        สินค้าทั้งหมด
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('motorcycle', '#products-section')" class="nav-link-btn px-3 py-2 rounded-xl text-sm font-semibold text-jn-dark hover:bg-jn-soft hover:text-jn-secondary transition">
+                        รถจักรยานยนต์
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('oil', '#products-section')" class="nav-link-btn px-3 py-2 rounded-xl text-sm font-semibold text-jn-dark hover:bg-jn-soft hover:text-jn-secondary transition">
+                        น้ำมันเครื่อง
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('parts', '#products-section')" class="nav-link-btn px-3 py-2 rounded-xl text-sm font-semibold text-jn-dark hover:bg-jn-soft hover:text-jn-secondary transition">
+                        อะไหล่ & ของแต่ง
+                    </button>
+                    <a href="#contact-section" class="px-3.5 py-2 rounded-xl text-sm font-bold text-white bg-jn-primary hover:bg-jn-secondary shadow-sm transition">
+                        ติดต่อเรา
+                    </a>
+                </nav>
+
+                <!-- ช่องค้นหาแบบเรียลไทม์ + ปุ่มเมนูมือถือ -->
+                <div class="flex items-center gap-2">
+                    <div class="relative w-36 sm:w-52 md:w-60">
+                        <label for="header-search-input" class="sr-only">ค้นหารุ่นรถหรือสินค้า</label>
+                        <input
+                            id="header-search-input"
+                            type="text"
+                            oninput="syncSearchAndFilter(this.value)"
+                            placeholder="ค้นหารุ่น / สินค้า..."
+                            class="w-full pl-9 pr-7 py-2 text-xs sm:text-sm rounded-xl bg-jn-soft/80 border border-cyan-200 text-jn-dark placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                        >
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-jn-secondary text-xs"></i>
+                        <button
+                            id="clear-search-btn"
+                            type="button"
+                            onclick="clearAllSearch()"
+                            title="ล้างคำค้นหา"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-jn-accent text-xs p-1"
+                        >
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        onclick="toggleMobileMenu()"
+                        aria-label="เปิดปิดเมนูมือถือ"
+                        class="lg:hidden p-2.5 rounded-xl bg-jn-soft text-jn-dark hover:bg-jn-light transition"
+                    >
+                        <i id="mobile-menu-icon" class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- เมนูแบบเลื่อนลงสำหรับหน้าจอมือถือ / แท็บเล็ต -->
+            <div id="mobile-menu" class="hidden lg:hidden pb-4 pt-2 border-t border-cyan-100 space-y-1.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="selectCategoryAndScroll('all', '#products-section'); toggleMobileMenu(false);" class="px-3 py-2.5 rounded-xl bg-jn-soft text-jn-dark font-semibold text-sm text-left flex items-center gap-2">
+                        <i class="fa-solid fa-border-all text-jn-primary"></i> สินค้าทั้งหมด
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('motorcycle', '#products-section'); toggleMobileMenu(false);" class="px-3 py-2.5 rounded-xl bg-jn-soft text-jn-dark font-semibold text-sm text-left flex items-center gap-2">
+                        <i class="fa-solid fa-motorcycle text-jn-primary"></i> รถจักรยานยนต์
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('oil', '#products-section'); toggleMobileMenu(false);" class="px-3 py-2.5 rounded-xl bg-jn-soft text-jn-dark font-semibold text-sm text-left flex items-center gap-2">
+                        <i class="fa-solid fa-oil-can text-jn-primary"></i> น้ำมันเครื่อง
+                    </button>
+                    <button type="button" onclick="selectCategoryAndScroll('parts', '#products-section'); toggleMobileMenu(false);" class="px-3 py-2.5 rounded-xl bg-jn-soft text-jn-dark font-semibold text-sm text-left flex items-center gap-2">
+                        <i class="fa-solid fa-gears text-jn-primary"></i> อะไหล่ & ของแต่ง
+                    </button>
+                </div>
+                <a href="#contact-section" onclick="toggleMobileMenu(false)" class="block w-full text-center py-2.5 px-4 rounded-xl bg-jn-primary hover:bg-jn-secondary text-white font-bold text-sm shadow-sm transition">
+                    <i class="fa-solid fa-phone-volume mr-1.5"></i> ติดต่อร้าน JN ยานยนต์
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         2. แบนเนอร์ประชาสัมพันธ์หลัก (Hero Banner) โทนฟ้าน้ำทะเลอ่อน
+    ========================================================== -->
+    <section id="top" class="sea-wave-overlay relative overflow-hidden pt-7 pb-10 sm:pt-10 sm:pb-14 border-b border-cyan-200/80">
+        <!-- วงกลมแสงตกแต่งโทนฟ้าน้ำทะเลอ่อน -->
+        <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-cyan-300/30 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-white/60 blur-3xl"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8 items-center">
+
+                <!-- คอลัมน์ซ้าย: ข้อความประชาสัมพันธ์และปุ่มกดลัด -->
+                <div class="lg:col-span-6 space-y-5 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 bg-white/90 border border-cyan-200 text-jn-secondary px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-jn-primary animate-pulse"></span>
+                        ศูนย์รวมรถจักรยานยนต์ น้ำมันเครื่องแท้ และอะไหล่ครบวงจร
+                    </div>
+
+                    <h1 class="text-3xl sm:text-4xl xl:text-5xl font-extrabold text-jn-dark leading-tight">
+                        ร้าน <span class="text-jn-primary">JN ยานยนต์</span>
+                        <span class="block text-xl sm:text-2xl xl:text-3xl font-bold text-jn-slate mt-1.5">
+                            เจ เอ็น ยานยนต์ • คัดสรรคุณภาพ คุ้มค่าทุกการขับขี่
+                        </span>
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                        พบกับรถจักรยานยนต์รุ่นยอดนิยมทั้ง <strong class="text-jn-dark">Honda Giorno+</strong>, <strong class="text-jn-dark">Wave 110i</strong>, <strong class="text-jn-dark">Wave 125i</strong>, <strong class="text-jn-dark">PCX 160</strong> และ <strong class="text-jn-dark">Forza 350</strong> พร้อมน้ำมันเครื่องสังเคราะห์แท้ ยางนอก และอะไหล่ตกแต่งมาตรฐาน ใช้งานง่าย ค้นหาสะดวก สอบถามได้ทันที
+                    </p>
+
+                    <!-- ปุ่มกดลัดไปยังหมวดหมู่สินค้าและปุ่มติดต่อสอบถาม -->
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+                        <button type="button" onclick="selectCategoryAndScroll('motorcycle', '#products-section')" class="px-5 py-3 rounded-2xl bg-jn-primary hover:bg-jn-secondary text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-motorcycle"></i> ดูรถจักรยานยนต์
+                        </button>
+                        <button type="button" onclick="selectCategoryAndScroll('all', '#products-section')" class="px-5 py-3 rounded-2xl bg-white hover:bg-jn-soft text-jn-dark border border-cyan-200 font-bold text-sm shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-jn-primary"></i> สินค้าทั้งหมด
+                        </button>
+                        <a href="#contact-section" class="px-5 py-3 rounded-2xl bg-jn-dark hover:bg-slate-800 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                            <i class="fa-solid fa-comment-dots text-jn-light"></i> ติดต่อสอบถาม
+                        </a>
+                    </div>
+
+                    <!-- จุดเด่นบริการของร้าน -->
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3 pt-2 max-w-xl mx-auto lg:mx-0">
+                        <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-cyan-200/80 text-center">
+                            <p class="text-xs sm:text-sm font-extrabold text-jn-secondary">ราคามาตรฐาน</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">โปร่งใส ตรวจสอบได้</p>
+                        </div>
+                        <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-cyan-200/80 text-center">
+                            <p class="text-xs sm:text-sm font-extrabold text-jn-secondary">สินค้าครบครัน</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">รถ • น้ำมัน • อะไหล่</p>
+                        </div>
+                        <div class="bg-white/85 backdrop-blur-sm rounded-2xl p-3 border border-cyan-200/80 text-center">
+                            <p class="text-xs sm:text-sm font-extrabold text-jn-secondary">ดูแลใส่ใจ</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">ให้คำแนะนำจริงใจ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- คอลัมน์ขวา: แบนเนอร์โปรโมชันไฮไลต์รุ่นเด่นตามภาพต้นแบบ -->
+                <div class="lg:col-span-6">
+                    <div class="bg-white/95 backdrop-blur-md rounded-3xl border-2 border-cyan-200/90 shadow-xl p-4 sm:p-5">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center gap-1.5 bg-jn-accent text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
+                                <i class="fa-solid fa-fire"></i> HOT PROMOTION
+                            </span>
+                            <span class="text-xs text-jn-secondary font-semibold">คลิกที่รุ่นเพื่อดูสเปกเต็ม</span>
+                        </div>
+
+                        <!-- ภาพไฮไลต์รถรุ่นเด่นโทนฟ้าน้ำทะเลอ่อน -->
+                        <div onclick="openProductModal('giorno')" class="cursor-pointer group relative rounded-2xl overflow-hidden bg-gradient-to-br from-sky-100 via-cyan-100 to-teal-100 border border-cyan-200 p-3 sm:p-4">
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                                <div class="w-full sm:w-7/12">
+                                    <svg viewBox="0 0 520 280" class="w-full h-auto block transform group-hover:scale-[1.03] transition duration-300" xmlns="http://www.w3.org/2000/svg">
+                                        <defs>
+                                            <linearGradient id="bannerSkyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#E0F7FA"/>
+                                                <stop offset="100%" stop-color="#B2EBF2"/>
+                                            </linearGradient>
+                                            <linearGradient id="bannerBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#FFFFFF"/>
+                                                <stop offset="100%" stop-color="#E2E8F0"/>
+                                            </linearGradient>
+                                            <linearGradient id="bannerSeatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                                <stop offset="0%" stop-color="#9A5B34"/>
+                                                <stop offset="100%" stop-color="#6D3B1E"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <rect width="520" height="280" rx="16" fill="url(#bannerSkyGrad)"/>
+                                        <circle cx="380" cy="120" r="95" fill="#FFFFFF" opacity="0.5"/>
+                                        <text x="24" y="54" font-family="Kanit, sans-serif" font-weight="800" font-size="30" fill="#00839B" opacity="0.25">HONDA GIORNO+</text>
+                                        <ellipse cx="275" cy="242" rx="175" ry="14" fill="#2C3E50" opacity="0.18"/>
+
+                                        <!-- ล้อหลัง -->
+                                        <g transform="translate(145, 196)">
+                                            <circle r="44" fill="#2C3E50"/>
+                                            <circle r="28" fill="#0F172A"/>
+                                            <path d="M0 -26 L0 26 M-23 -13 L23 13 M-23 13 L23 -13" stroke="#64748B" stroke-width="3.5"/>
+                                            <circle r="9" fill="#00A8C6"/>
+                                        </g>
+                                        <!-- ล้อหน้า -->
+                                        <g transform="translate(385, 196)">
+                                            <circle r="44" fill="#2C3E50"/>
+                                            <circle r="28" fill="#0F172A"/>
+                                            <path d="M0 -26 L0 26 M-23 -13 L23 13 M-23 13 L23 -13" stroke="#64748B" stroke-width="3.5"/>
+                                            <circle r="9" fill="#00A8C6"/>
+                                        </g>
+                                        <!-- ท่อไอเสีย -->
+                                        <path d="M150 188 L245 178 L242 198 L152 204 Z" fill="#334155"/>
+                                        <!-- ตัวถัง -->
+                                        <path d="M132 142 C168 136 210 136 258 148 C290 155 312 152 328 120 L342 80 C348 66 362 64 375 76 C390 90 402 115 404 142 L362 150 L326 184 C295 194 250 194 215 186 L134 168 Z" fill="url(#bannerBodyGrad)" stroke="#CBD5E1" stroke-width="2"/>
+                                        <!-- พื้นวางเท้า -->
+                                        <path d="M252 158 L325 154 L323 172 L250 176 Z" fill="#2C3E50"/>
+                                        <!-- เบาะน้ำตาล -->
+                                        <path d="M128 134 C150 118 205 116 262 126 C274 129 276 138 264 142 C218 148 165 148 130 144 Z" fill="url(#bannerSeatGrad)"/>
+                                        <!-- ไฟหน้าและแฮนด์ -->
+                                        <path d="M338 78 L330 54 L350 52 L358 74 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                                        <circle cx="366" cy="72" r="16" fill="#2C3E50" stroke="#E2E8F0" stroke-width="2"/>
+                                        <circle cx="369" cy="72" r="11" fill="#F8FAFC"/>
+                                        <!-- กระจกมองข้าง -->
+                                        <line x1="340" y1="54" x2="328" y2="30" stroke="#2C3E50" stroke-width="3" stroke-linecap="round"/>
+                                        <ellipse cx="325" cy="27" rx="12" ry="8" fill="#2C3E50"/>
+                                    </svg>
+                                </div>
+
+                                <div class="w-full sm:w-5/12 text-center sm:text-left space-y-2">
+                                    <span class="inline-block bg-jn-primary text-white text-[11px] font-bold px-2.5 py-0.5 rounded-lg">รุ่นยอดนิยม</span>
+                                    <h2 class="text-xl sm:text-2xl font-extrabold text-jn-dark">Honda GIORNO+</h2>
+                                    <p class="text-xs text-slate-600">สไตล์โมเดิร์นคลาสสิก เครื่องยนต์ eSP+ 125cc 4 วาล์ว</p>
+                                    <div class="price-pill text-white rounded-2xl px-3.5 py-2 shadow-md inline-block sm:block">
+                                        <span class="text-[11px] block text-rose-100">ราคาแนะนำ</span>
+                                        <span class="text-2xl font-extrabold text-jn-gold">78,500</span>
+                                        <span class="text-xs font-bold">บาท</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- แถบปุ่มกดลัดดูรุ่นเด่นอื่นๆ จากภาพต้นแบบ -->
+                        <div class="mt-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" onclick="openProductModal('wave110i')" class="p-2 rounded-xl bg-jn-soft hover:bg-jn-light/70 border border-cyan-200/80 text-left transition">
+                                <span class="text-[11px] font-bold text-jn-secondary block truncate">WAVE 110i</span>
+                                <span class="text-xs font-extrabold text-jn-accent">49,500 บาท</span>
+                            </button>
+                            <button type="button" onclick="openProductModal('wave125i')" class="p-2 rounded-xl bg-jn-soft hover:bg-jn-light/70 border border-cyan-200/80 text-left transition">
+                                <span class="text-[11px] font-bold text-jn-secondary block truncate">WAVE 125i</span>
+                                <span class="text-xs font-extrabold text-jn-accent">59,500 บาท</span>
+                            </button>
+                            <button type="button" onclick="openProductModal('pcx160')" class="p-2 rounded-xl bg-jn-soft hover:bg-jn-light/70 border border-cyan-200/80 text-left transition">
+                                <span class="text-[11px] font-bold text-jn-secondary block truncate">PCX 160</span>
+                                <span class="text-xs font-extrabold text-jn-accent">99,500 บาท</span>
+                            </button>
+                            <button type="button" onclick="openProductModal('forza350')" class="p-2 rounded-xl bg-jn-soft hover:bg-jn-light/70 border border-cyan-200/80 text-left transition">
+                                <span class="text-[11px] font-bold text-jn-secondary block truncate">FORZA 350</span>
+                                <span class="text-xs font-extrabold text-jn-accent">183,300 บาท</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         3. หมวดหมู่สินค้าแยกตามประเภทชัดเจน พร้อมตัวนับจำนวนและกริดสินค้า
+    ========================================================== -->
+    <main id="products-section" class="flex-1 py-10 sm:py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <!-- หัวข้อหมวดหมู่สินค้าและตัวบ่งชี้จำนวนรายการที่แสดง -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-jn-secondary bg-white px-3 py-1 rounded-full border border-cyan-200">
+                        CATALOG • สินค้าของร้าน JN ยานยนต์
+                    </span>
+                    <h2 id="active-category-heading" class="text-2xl sm:text-3xl font-extrabold text-jn-dark mt-2">
+                        สินค้าทั้งหมด
+                    </h2>
+                    <p id="active-category-desc" class="text-sm text-slate-600 mt-1">
+                        เลือกดูรถจักรยานยนต์ น้ำมันเครื่อง และอะไหล่ตกแต่งที่ตรงกับความต้องการของคุณ
+                    </p>
+                </div>
+
+                <div class="bg-white/90 border border-cyan-200 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-semibold text-jn-dark shadow-sm self-start md:self-auto">
+                    กำลังแสดง <span id="visible-count" class="text-jn-primary font-extrabold text-base">0</span> รายการ
+                </div>
+            </div>
+
+            <!-- แท็บ/เมนูกรองแยกตามประเภทสินค้าพร้อมตัวนับจำนวนสินค้าในแต่ละหมวด -->
+            <div class="bg-white/85 backdrop-blur-sm p-2 rounded-2xl border border-cyan-200 shadow-sm mb-8">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2" role="tablist" aria-label="หมวดหมู่สินค้า">
+                    <button
+                        type="button"
+                        role="tab"
+                        data-cat="all"
+                        onclick="filterProducts('all')"
+                        class="cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-primary text-white shadow-md"
+                    >
+                        <span class="flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-border-all"></i>
+                            <span class="truncate">ทั้งหมด</span>
+                        </span>
+                        <span id="count-all" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/25 text-white">0</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        role="tab"
+                        data-cat="motorcycle"
+                        onclick="filterProducts('motorcycle')"
+                        class="cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-soft/70 text-jn-dark hover:bg-jn-light"
+                    >
+                        <span class="flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-motorcycle text-jn-primary"></i>
+                            <span class="truncate">รถจักรยานยนต์</span>
+                        </span>
+                        <span id="count-motorcycle" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white text-jn-secondary border border-cyan-200">0</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        role="tab"
+                        data-cat="oil"
+                        onclick="filterProducts('oil')"
+                        class="cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-soft/70 text-jn-dark hover:bg-jn-light"
+                    >
+                        <span class="flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-oil-can text-jn-primary"></i>
+                            <span class="truncate">น้ำมันเครื่องและสารหล่อลื่น</span>
+                        </span>
+                        <span id="count-oil" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white text-jn-secondary border border-cyan-200">0</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        role="tab"
+                        data-cat="parts"
+                        onclick="filterProducts('parts')"
+                        class="cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-soft/70 text-jn-dark hover:bg-jn-light"
+                    >
+                        <span class="flex items-center gap-2 truncate">
+                            <i class="fa-solid fa-gears text-jn-primary"></i>
+                            <span class="truncate">อะไหล่และอุปกรณ์ตกแต่ง</span>
+                        </span>
+                        <span id="count-parts" class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-white text-jn-secondary border border-cyan-200">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- กริดแสดงรายการสินค้า -->
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- การ์ดสินค้าจะถูกสร้างโดย JavaScript -->
+            </div>
+
+            <!-- สถานะเมื่อไม่พบสินค้าที่ค้นหา -->
+            <div id="empty-state" class="hidden bg-white rounded-3xl border border-cyan-200 p-10 text-center shadow-sm mt-4">
+                <div class="w-16 h-16 rounded-2xl bg-jn-soft text-jn-primary flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <h3 class="text-xl font-extrabold text-jn-dark">ไม่พบสินค้าที่ตรงกับคำค้นหา</h3>
+                <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                    ลองเปลี่ยนคำค้นหาใหม่ เช่น Giorno, Wave, PCX, Forza, น้ำมันเครื่อง หรือกดปุ่มดูสินค้าทั้งหมด
+                </p>
+                <button type="button" onclick="resetFilters()" class="mt-5 px-5 py-2.5 rounded-xl bg-jn-primary hover:bg-jn-secondary text-white font-bold text-sm transition">
+                    แสดงสินค้าทั้งหมด
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- =========================================================
+         4. ส่วน "ติดต่อเรา" (Contact Section) และข้อมูลร้านค้า
+    ========================================================== -->
+    <section id="contact-section" class="py-12 sm:py-16 bg-white/80 backdrop-blur-md border-t border-cyan-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+            <div class="text-center max-w-2xl mx-auto mb-10">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-jn-secondary bg-jn-soft px-3.5 py-1 rounded-full border border-cyan-200">
+                    CONTACT US • ติดต่อ JN ยานยนต์
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-jn-dark mt-2.5">
+                    ติดต่อสอบถามหรือแวะเข้ามาที่ร้าน
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600 mt-1.5">
+                    สอบถามรุ่นรถจักรยานยนต์ ราคาแนะนำ เช็กสต็อกน้ำมันเครื่องและอะไหล่ ได้ทุกช่องทางด้านล่าง
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7">
+
+                <!-- คอลัมน์ซ้าย: ข้อมูลที่ตั้ง เวลาเปิด-ปิด ช่องทางติดต่อ และแผนที่จำลองพิกัดร้าน -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-white rounded-3xl p-6 border border-cyan-200 shadow-sm space-y-4">
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-11 h-11 rounded-2xl bg-jn-soft text-jn-primary flex items-center justify-center shrink-0 text-lg">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-jn-dark text-base">ที่ตั้งร้าน JN ยานยนต์</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                                    168 ถนนสายหลัก ตำบลหนองกระดังงา อำเภอเมืองนครราชสีมา จังหวัดนครราชสีมา 30000
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start gap-3.5">
+                            <div class="w-11 h-11 rounded-2xl bg-jn-soft text-jn-primary flex items-center justify-center shrink-0 text-lg">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-jn-dark text-base">เวลาเปิด - ปิดทำการ</h3>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                                    จันทร์ – เสาร์: <strong class="text-jn-dark">08:00 – 18:00 น.</strong><br>
+                                    อาทิตย์: <strong class="text-jn-secondary">09:00 – 16:00 น.</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                            <a href="tel:0812345678" class="p-3 rounded-2xl bg-jn-soft hover:bg-jn-light/70 border border-cyan-200 text-center transition">
+                                <i class="fa-solid fa-phone text-jn-primary text-base block mb-1"></i>
+                                <span class="text-xs font-extrabold text-jn-dark block">โทรศัพท์</span>
+                                <span class="text-[11px] text-slate-600">081-234-5678</span>
+                            </a>
+
+                            <button type="button" onclick="copyTextWithToast('@jnyanyont', 'คัดลอก LINE ID @jnyanyont แล้ว')" class="p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-center transition">
+                                <i class="fa-brands fa-line text-emerald-600 text-base block mb-1"></i>
+                                <span class="text-xs font-extrabold text-jn-dark block">LINE Official</span>
+                                <span class="text-[11px] text-emerald-700 font-semibold">@jnyanyont</span>
+                            </button>
+
+                            <button type="button" onclick="copyTextWithToast('JN ยานยนต์ เจ เอ็น ยานยนต์', 'คัดลอกชื่อเพจ Facebook แล้ว')" class="p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-center transition">
+                                <i class="fa-brands fa-facebook text-sky-600 text-base block mb-1"></i>
+                                <span class="text-xs font-extrabold text-jn-dark block">Facebook</span>
+                                <span class="text-[11px] text-sky-700 font-semibold">JN ยานยนต์</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- แผนที่จำลองพิกัดร้านโทนฟ้าน้ำทะเลอ่อน -->
+                    <div class="bg-white rounded-3xl p-4 border border-cyan-200 shadow-sm">
+                        <div class="relative h-48 rounded-2xl overflow-hidden bg-gradient-to-br from-cyan-100 via-sky-100 to-teal-100 border border-cyan-200 flex items-center justify-center">
+                            <!-- เส้นถนนจำลองบนแผนที่ -->
+                            <svg viewBox="0 0 400 200" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                <rect width="400" height="200" fill="#E0F7FA"/>
+                                <path d="M0 115 Q160 105 400 130" stroke="#FFFFFF" stroke-width="18" fill="none"/>
+                                <path d="M0 115 Q160 105 400 130" stroke="#B2EBF2" stroke-width="4" stroke-dasharray="10 8" fill="none"/>
+                                <path d="M215 0 Q205 95 225 200" stroke="#FFFFFF" stroke-width="14" fill="none"/>
+                                <rect x="45" y="32" width="120" height="52" rx="10" fill="#B2EBF2" opacity="0.65"/>
+                                <text x="105" y="62" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12" font-weight="600" fill="#00839B">โซนที่พักอาศัย</text>
+                                <rect x="255" y="36" width="105" height="48" rx="10" fill="#B2EBF2" opacity="0.65"/>
+                                <text x="307" y="64" text-anchor="middle" font-family="Prompt, sans-serif" font-size="12" font-weight="600" fill="#00839B">ถนนสายหลัก</text>
+                            </svg>
+
+                            <!-- หมุดพิกัดร้าน JN ยานยนต์ -->
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <div class="bg-jn-dark text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-1.5 mb-1">
+                                    <i class="fa-solid fa-motorcycle text-jn-light"></i> JN ยานยนต์
+                                </div>
+                                <div class="w-9 h-9 rounded-full bg-jn-accent text-white flex items-center justify-center shadow-xl border-2 border-white">
+                                    <i class="fa-solid fa-location-dot text-base"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 flex items-center justify-between gap-2 px-1">
+                            <span class="text-xs text-slate-600">มีที่จอดรถสะดวกสบายหน้าร้าน</span>
+                            <button type="button" onclick="copyTextWithToast('14.9799, 102.0978', 'คัดลอกพิกัด GPS ร้าน JN ยานยนต์ แล้ว')" class="text-xs font-bold text-jn-secondary hover:text-jn-primary flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i> คัดลอกพิกัด GPS
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- คอลัมน์ขวา: ฟอร์มส่งข้อความสอบถามที่ใช้งานง่ายและแจ้งผลยืนยันทันที -->
+                <div class="lg:col-span-7">
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-cyan-200 shadow-sm h-full flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-xl font-extrabold text-jn-dark flex items-center gap-2">
+                                <i class="fa-solid fa-paper-plane text-jn-primary"></i>
+                                ส่งข้อความสอบถามถึงร้าน
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                                กรอกข้อมูลด้านล่างเพื่อให้ทีมงาน JN ยานยนต์ติดต่อกลับหรือเตรียมข้อมูลรุ่น/สินค้าที่คุณสนใจ
+                            </p>
+
+                            <form id="contact-form" onsubmit="handleContactSubmit(event)" class="mt-5 space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="contact-name" class="block text-xs sm:text-sm font-bold text-jn-dark mb-1.5">
+                                            ชื่อผู้ติดต่อ <span class="text-jn-accent">*</span>
+                                        </label>
+                                        <input
+                                            id="contact-name"
+                                            type="text"
+                                            required
+                                            placeholder="เช่น คุณสมชาย"
+                                            class="w-full px-4 py-2.5 rounded-xl bg-jn-soft/60 border border-cyan-200 text-sm text-jn-dark focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <label for="contact-phone" class="block text-xs sm:text-sm font-bold text-jn-dark mb-1.5">
+                                            เบอร์โทรศัพท์หรือ LINE ID <span class="text-jn-accent">*</span>
+                                        </label>
+                                        <input
+                                            id="contact-phone"
+                                            type="text"
+                                            required
+                                            placeholder="เช่น 08X-XXX-XXXX หรือ LINE ID"
+                                            class="w-full px-4 py-2.5 rounded-xl bg-jn-soft/60 border border-cyan-200 text-sm text-jn-dark focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                                        >
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="contact-topic" class="block text-xs sm:text-sm font-bold text-jn-dark mb-1.5">
+                                            หัวข้อที่สนใจ
+                                        </label>
+                                        <select
+                                            id="contact-topic"
+                                            class="w-full px-4 py-2.5 rounded-xl bg-jn-soft/60 border border-cyan-200 text-sm text-jn-dark focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                                        >
+                                            <option value="สอบถามราคารถจักรยานยนต์">สอบถามราคารถจักรยานยนต์</option>
+                                            <option value="สอบถามน้ำมันเครื่องและสารหล่อลื่น">สอบถามน้ำมันเครื่องและสารหล่อลื่น</option>
+                                            <option value="สอบถามอะไหล่และอุปกรณ์ตกแต่ง">สอบถามอะไหล่และอุปกรณ์ตกแต่ง</option>
+                                            <option value="นัดหมายเข้ารับบริการที่ร้าน">นัดหมายเข้ารับบริการที่ร้าน</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label for="contact-model" class="block text-xs sm:text-sm font-bold text-jn-dark mb-1.5">
+                                            รุ่นรถหรือสินค้าที่ต้องการ (ถ้ามี)
+                                        </label>
+                                        <input
+                                            id="contact-model"
+                                            type="text"
+                                            placeholder="เช่น Honda Giorno+, Wave 125i, PCX 160"
+                                            class="w-full px-4 py-2.5 rounded-xl bg-jn-soft/60 border border-cyan-200 text-sm text-jn-dark focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                                        >
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="contact-message" class="block text-xs sm:text-sm font-bold text-jn-dark mb-1.5">
+                                        รายละเอียดเพิ่มเติม <span class="text-jn-accent">*</span>
+                                    </label>
+                                    <textarea
+                                        id="contact-message"
+                                        rows="3"
+                                        required
+                                        placeholder="พิมพ์ข้อความสอบถาม เช่น สีรถที่สนใจ เงื่อนไขการซื้อ หรือรายการอะไหล่ที่ต้องการ..."
+                                        class="w-full px-4 py-2.5 rounded-xl bg-jn-soft/60 border border-cyan-200 text-sm text-jn-dark focus:outline-none focus:ring-2 focus:ring-jn-primary focus:bg-white transition"
+                                    ></textarea>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                                    <button type="submit" class="px-6 py-3 rounded-2xl bg-jn-primary hover:bg-jn-secondary text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-check-circle"></i> ส่งข้อความสอบถาม
+                                    </button>
+                                    <button type="button" onclick="copyInquiryFormSummary()" class="px-4 py-2.5 rounded-2xl bg-jn-soft hover:bg-jn-light text-jn-dark font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                                        <i class="fa-regular fa-copy"></i> คัดลอกข้อความส่ง LINE
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- กล่องแจ้งผลยืนยันทันทีหลังส่งฟอร์ม -->
+                        <div id="contact-confirmation" class="hidden mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm">
+                            <div class="flex items-start gap-3">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-lg mt-0.5"></i>
+                                <div id="contact-confirmation-text" class="leading-relaxed"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         Footer ส่วนท้ายเว็บไซต์
+    ========================================================== -->
+    <footer class="bg-jn-dark text-cyan-50 py-7 border-t border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+            <div>
+                <p class="font-bold text-white text-base">JN ยานยนต์ (เจ เอ็น ยานยนต์)</p>
+                <p class="text-xs text-cyan-200/80 mt-0.5">ศูนย์รวมรถจักรยานยนต์ น้ำมันเครื่อง และอะไหล่ครบวงจร • โทนฟ้าน้ำทะเลอ่อน</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-cyan-200/80">
+                <a href="#products-section" class="hover:text-white transition">หมวดหมู่สินค้า</a>
+                <span>•</span>
+                <a href="#contact-section" class="hover:text-white transition">ติดต่อเรา</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =========================================================
+         หน้าต่าง Modal แสดงรายละเอียดสินค้าแบบเต็ม พร้อมคัดลอกข้อความ LINE
+    ========================================================== -->
+    <div id="product-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto" onclick="handleModalBackdropClick(event)">
+        <div class="modal-animate bg-white rounded-3xl max-w-3xl w-full border-2 border-cyan-200 shadow-2xl overflow-hidden my-auto">
+            <!-- แถบด้านบนของ Modal -->
+            <div class="flex items-center justify-between px-5 py-4 bg-jn-soft border-b border-cyan-200">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="modal-category-badge" class="bg-white text-jn-secondary border border-cyan-200 text-xs font-bold px-3 py-1 rounded-full"></span>
+                    <span id="modal-promo-tag" class="text-xs font-extrabold px-2.5 py-1 rounded-full text-white"></span>
+                </div>
+                <button type="button" onclick="closeProductModal()" aria-label="ปิดหน้าต่างรายละเอียด" class="w-9 h-9 rounded-xl bg-white hover:bg-rose-50 text-jn-dark hover:text-jn-accent border border-cyan-200 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <!-- เนื้อหาใน Modal -->
+            <div class="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div class="md:col-span-5">
+                    <div class="relative rounded-2xl bg-gradient-to-b from-jn-soft to-cyan-50 border border-cyan-200 p-4 h-56 sm:h-64 flex items-center justify-center overflow-hidden">
+                        <img id="modal-product-img" src="" alt="" class="w-full h-full object-contain rounded-xl">
+                        <button
+                            id="modal-upload-btn"
+                            type="button"
+                            class="absolute bottom-3 right-3 bg-white/95 hover:bg-jn-primary text-jn-dark hover:text-white text-xs font-semibold px-3 py-1.5 rounded-xl shadow border border-cyan-200 transition flex items-center gap-1.5"
+                        >
+                            <i class="fa-solid fa-camera"></i> เปลี่ยนรูปจริง
+                        </button>
+                    </div>
+                </div>
+
+                <div class="md:col-span-7 space-y-4">
+                    <div>
+                        <h3 id="modal-title" class="text-xl sm:text-2xl font-extrabold text-jn-dark"></h3>
+                        <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+                    </div>
+
+                    <div class="flex items-baseline justify-between bg-jn-soft/80 border border-cyan-200 rounded-2xl px-4 py-3">
+                        <span class="text-xs sm:text-sm font-bold text-slate-600">ราคาแนะนำ</span>
+                        <div>
+                            <span id="modal-price" class="text-2xl sm:text-3xl font-extrabold text-jn-accent"></span>
+                            <span class="text-xs sm:text-sm font-bold text-jn-dark ml-1">บาท</span>
+                        </div>
+                    </div>
+
+                    <p id="modal-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+
+                    <div>
+                        <h4 class="text-xs font-extrabold text-jn-dark uppercase tracking-wide mb-2">จุดเด่นและสเปกสำคัญ</h4>
+                        <ul id="modal-specs-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
+                    </div>
+
+                    <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+                        <button id="modal-copy-line-btn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-line text-base"></i> คัดลอกข้อความสอบถาม LINE
+                        </button>
+                        <a href="#contact-section" onclick="prefillContactFromModal()" class="py-3 px-4 rounded-xl bg-jn-primary hover:bg-jn-secondary text-white font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-envelope"></i> ส่งฟอร์มสอบถาม
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือน Toast มุมขวาล่าง -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-jn-dark text-white px-4 py-3 rounded-2xl shadow-xl border border-cyan-400/40 flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+        <i class="fa-solid fa-circle-check text-jn-light text-base shrink-0"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        // =========================================================
+        // สร้างภาพกราฟิกตรงตามรุ่นและประเภทสินค้า (SVG Data URL)
+        // =========================================================
+        function svgToDataUrl(svgString) {
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svgString.trim());
+        }
+
+        const productIllustrations = {
+            giorno: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="430" cy="160" r="115" fill="#B2EBF2"/>
+                    <text x="36" y="64" font-family="Kanit, sans-serif" font-weight="800" font-size="34" fill="#00839B" opacity="0.28">GIORNO+</text>
+                    <ellipse cx="315" cy="322" rx="195" ry="16" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(175, 265)">
+                        <circle r="54" fill="#2C3E50"/><circle r="34" fill="#0F172A"/>
+                        <path d="M0 -32 L0 32 M-28 -16 L28 16 M-28 16 L28 -16" stroke="#64748B" stroke-width="4"/>
+                        <circle r="11" fill="#00A8C6"/>
+                    </g>
+                    <g transform="translate(445, 265)">
+                        <circle r="54" fill="#2C3E50"/><circle r="34" fill="#0F172A"/>
+                        <path d="M0 -32 L0 32 M-28 -16 L28 16 M-28 16 L28 -16" stroke="#64748B" stroke-width="4"/>
+                        <circle r="11" fill="#00A8C6"/>
+                    </g>
+                    <path d="M180 255 L292 242 L288 266 L182 274 Z" fill="#334155"/>
+                    <path d="M158 192 C200 185 250 185 305 198 C340 206 365 202 385 162 L402 110 C410 92 428 90 444 105 C462 122 476 152 478 186 L428 196 L382 238 C345 250 292 250 250 240 L160 222 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+                    <path d="M298 212 L382 206 L379 228 L295 234 Z" fill="#2C3E50"/>
+                    <path d="M154 180 C182 160 245 156 312 170 C326 173 328 185 314 190 C260 198 198 198 156 192 Z" fill="#8D5532"/>
+                    <circle cx="432" cy="100" r="20" fill="#2C3E50" stroke="#E2E8F0" stroke-width="2.5"/>
+                    <circle cx="435" cy="100" r="14" fill="#F8FAFC"/>
+                </svg>
+            `),
+            wave110i: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="420" cy="165" r="115" fill="#B2EBF2"/>
+                    <text x="36" y="64" font-family="Kanit, sans-serif" font-weight="800" font-size="34" fill="#00839B" opacity="0.28">WAVE 110i</text>
+                    <ellipse cx="315" cy="322" rx="195" ry="16" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(175, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="10" fill="#00A8C6"/></g>
+                    <g transform="translate(445, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="10" fill="#00A8C6"/></g>
+                    <path d="M175 215 L265 188 L355 188 L455 215 L442 232 L345 206 L268 206 L185 232 Z" fill="#2C3E50"/>
+                    <path d="M235 188 L285 135 L365 135 L425 188 Z" fill="#E11D48"/>
+                    <path d="M265 135 L335 102 L385 115 L365 135 Z" fill="#E11D48"/>
+                    <path d="M175 170 C215 158 265 156 305 162 L295 178 C255 174 210 176 180 185 Z" fill="#1E293B"/>
+                    <path d="M385 102 L418 92 L434 114 L395 120 Z" fill="#E11D48"/>
+                </svg>
+            `),
+            wave125i: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="420" cy="165" r="115" fill="#B2EBF2"/>
+                    <text x="36" y="64" font-family="Kanit, sans-serif" font-weight="800" font-size="34" fill="#00839B" opacity="0.28">WAVE 125i</text>
+                    <ellipse cx="315" cy="322" rx="195" ry="16" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(175, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="11" fill="#00A8C6"/></g>
+                    <g transform="translate(445, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="11" fill="#00A8C6"/></g>
+                    <path d="M230 190 L282 132 L372 132 L432 190 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                    <path d="M282 132 L342 98 L392 112 L372 132 Z" fill="#00A8C6"/>
+                    <path d="M175 168 C218 156 268 154 308 160 L298 176 C258 172 212 174 180 184 Z" fill="#2C3E50"/>
+                    <path d="M388 98 L425 88 L442 114 L398 120 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                    <circle cx="428" cy="108" r="9" fill="#00A8C6"/>
+                </svg>
+            `),
+            pcx160: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="425" cy="165" r="115" fill="#B2EBF2"/>
+                    <text x="36" y="64" font-family="Kanit, sans-serif" font-weight="800" font-size="34" fill="#00839B" opacity="0.28">PCX 160</text>
+                    <ellipse cx="315" cy="322" rx="205" ry="16" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(170, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="11" fill="#D97706"/></g>
+                    <g transform="translate(450, 265)"><circle r="52" fill="#2C3E50"/><circle r="33" fill="#0F172A"/><circle r="11" fill="#D97706"/></g>
+                    <path d="M150 205 L235 195 L325 215 L395 148 L438 98 L475 135 L468 205 L385 245 L245 245 Z" fill="#475569"/>
+                    <path d="M395 148 L445 62 L462 72 L422 148 Z" fill="#94A3B8" opacity="0.7"/>
+                    <path d="M152 175 C205 158 275 162 325 182 L315 198 C265 182 205 180 158 192 Z" fill="#1E293B"/>
+                </svg>
+            `),
+            forza350: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="425" cy="165" r="120" fill="#B2EBF2"/>
+                    <text x="36" y="64" font-family="Kanit, sans-serif" font-weight="800" font-size="34" fill="#00839B" opacity="0.28">FORZA 350</text>
+                    <ellipse cx="315" cy="322" rx="210" ry="16" fill="#2C3E50" opacity="0.2"/>
+                    <g transform="translate(165, 265)"><circle r="54" fill="#1E293B"/><circle r="34" fill="#0F172A"/><circle r="11" fill="#00A8C6"/></g>
+                    <g transform="translate(455, 265)"><circle r="56" fill="#1E293B"/><circle r="36" fill="#0F172A"/><circle r="11" fill="#00A8C6"/></g>
+                    <path d="M145 202 L245 190 L335 212 L408 142 L452 92 L488 138 L478 210 L392 250 L248 250 Z" fill="#991B1B"/>
+                    <path d="M408 142 L458 42 L478 52 L435 142 Z" fill="#64748B" opacity="0.65"/>
+                    <path d="M148 172 C205 154 278 158 332 178 L322 195 C270 178 205 176 154 190 Z" fill="#1E293B"/>
+                </svg>
+            `),
+            oilGold: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="300" cy="190" r="125" fill="#B2EBF2"/>
+                    <ellipse cx="300" cy="330" rx="95" ry="14" fill="#2C3E50" opacity="0.18"/>
+                    <rect x="268" y="56" width="64" height="28" rx="8" fill="#F97316"/>
+                    <path d="M250 84 L350 84 L368 118 L368 308 C368 318 358 324 346 324 L254 324 C242 324 232 318 232 308 L232 118 Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.5"/>
+                    <rect x="244" y="142" width="112" height="145" rx="12" fill="#2C3E50"/>
+                    <rect x="244" y="142" width="112" height="28" rx="8" fill="#00A8C6"/>
+                    <text x="300" y="161" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="800" font-size="14" fill="#FFFFFF">HONDA PROTECH</text>
+                    <text x="300" y="205" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="800" font-size="22" fill="#FACC15">GOLD 4T</text>
+                    <text x="300" y="232" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="600" font-size="13" fill="#E0F7FA">10W-30 • JASO MA</text>
+                    <text x="300" y="264" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="500" font-size="12" fill="#CBD5E1">สังเคราะห์แท้สำหรับรถเกียร์</text>
+                </svg>
+            `),
+            oilUltra: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="300" cy="190" r="125" fill="#B2EBF2"/>
+                    <ellipse cx="300" cy="330" rx="95" ry="14" fill="#2C3E50" opacity="0.18"/>
+                    <rect x="268" y="56" width="64" height="28" rx="8" fill="#00839B"/>
+                    <path d="M250 84 L350 84 L368 118 L368 308 C368 318 358 324 346 324 L254 324 C242 324 232 318 232 308 L232 118 Z" fill="#334155" stroke="#1E293B" stroke-width="2.5"/>
+                    <rect x="244" y="142" width="112" height="145" rx="12" fill="#0F172A"/>
+                    <rect x="244" y="142" width="112" height="28" rx="8" fill="#00A8C6"/>
+                    <text x="300" y="161" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="800" font-size="14" fill="#FFFFFF">HONDA PROTECH</text>
+                    <text x="300" y="205" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="800" font-size="22" fill="#7DD3FC">ULTRA 4AT</text>
+                    <text x="300" y="232" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="600" font-size="13" fill="#E0F7FA">10W-30 • JASO MB</text>
+                    <text x="300" y="264" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="500" font-size="12" fill="#94A3B8">สำหรับรถออโตเมติก</text>
+                </svg>
+            `),
+            tireSet: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="300" cy="190" r="125" fill="#B2EBF2"/>
+                    <ellipse cx="300" cy="326" rx="125" ry="15" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(300, 190)">
+                        <circle r="108" fill="#2C3E50"/>
+                        <circle r="92" fill="none" stroke="#475569" stroke-width="8" stroke-dasharray="14 10"/>
+                        <circle r="68" fill="#1E293B"/>
+                        <circle r="54" fill="#00A8C6"/>
+                        <circle r="18" fill="#2C3E50"/>
+                        <path d="M0 -52 L0 52 M-45 -26 L45 26 M-45 26 L45 -26" stroke="#E0F7FA" stroke-width="6"/>
+                    </g>
+                    <rect x="28" y="28" width="165" height="34" rx="10" fill="#2C3E50"/>
+                    <text x="110" y="50" text-anchor="middle" font-family="Kanit, sans-serif" font-weight="700" font-size="14" fill="#FFFFFF">TUBELESS SPORT</text>
+                </svg>
+            `),
+            helmetGear: svgToDataUrl(`
+                <svg viewBox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="600" height="380" rx="20" fill="#E0F7FA"/>
+                    <circle cx="300" cy="190" r="125" fill="#B2EBF2"/>
+                    <ellipse cx="300" cy="324" rx="145" ry="15" fill="#2C3E50" opacity="0.18"/>
+                    <g transform="translate(245, 195)">
+                        <path d="M-78 18 C-78 -56 -22 -84 22 -84 C68 -84 92 -42 92 14 L92 38 L-78 38 Z" fill="#00A8C6"/>
+                        <path d="M-68 14 C-68 -44 -20 -68 18 -68 C52 -68 72 -38 76 -4 L-12 4 Z" fill="#FFFFFF" opacity="0.85"/>
+                        <rect x="-82" y="34" width="178" height="14" rx="7" fill="#2C3E50"/>
+                    </g>
+                    <g transform="translate(415, 195)">
+                        <rect x="-14" y="-82" width="28" height="164" rx="10" fill="#CBD5E1"/>
+                        <rect x="-22" y="-36" width="44" height="84" rx="8" fill="#E11D48"/>
+                        <circle cx="0" cy="-64" r="14" fill="none" stroke="#2C3E50" stroke-width="6"/>
+                        <circle cx="0" cy="64" r="14" fill="none" stroke="#2C3E50" stroke-width="6"/>
+                    </g>
+                </svg>
+            `)
+        };
+
+        // =========================================================
+        // ข้อมูลสินค้าแยกตามหมวดหมู่ชัดเจน
+        // =========================================================
+        const productsData = [
+            {
+                id: 'giorno',
+                category: 'motorcycle',
+                categoryName: 'รถจักรยานยนต์',
+                badge: 'HOT SALE',
+                badgeColor: 'bg-jn-accent',
+                name: 'Honda GIORNO+',
+                subtitle: 'ออโตเมติกสไตล์โมเดิร์นคลาสสิก เครื่องยนต์ eSP+ 125cc 4 วาล์ว',
+                price: '78,500',
+                image: productIllustrations.giorno,
+                description: 'โดดเด่นด้วยดีไซน์คลาสสิกทันสมัย ขับขี่นุ่มนวลประหยัดน้ำมัน มาพร้อมกุญแจรีโมทอัจฉริยะและพื้นที่เก็บของใต้เบาะขนาดใหญ่',
+                specs: [
+                    'เครื่องยนต์ eSP+ 125cc 4 วาล์ว ระบายความร้อนด้วยน้ำ',
+                    'ดีไซน์โมเดิร์นคลาสสิก พร้อมไฟหน้า LED ทรงกลม',
+                    'พื้นที่เก็บของใต้เบาะกว้าง สะดวกต่อการใช้งานประจำวัน',
+                    'ช่องชาร์จไฟสำรองสำหรับอุปกรณ์พกพา'
+                ]
+            },
+            {
+                id: 'wave110i',
+                category: 'motorcycle',
+                categoryName: 'รถจักรยานยนต์',
+                badge: 'NEW',
+                badgeColor: 'bg-jn-primary',
+                name: 'New Honda WAVE 110i',
+                subtitle: 'รถครอบครัวประหยัดน้ำมัน ทนทาน ใช้งานง่ายทุกวัน',
+                price: '49,500',
+                image: productIllustrations.wave110i,
+                description: 'รถจักรยานยนต์ยอดนิยมที่ขึ้นชื่อเรื่องความทนทานและประหยัดน้ำมัน ขับขี่คล่องตัวทั้งในเมืองและต่างจังหวัด',
+                specs: [
+                    'เครื่องยนต์หัวฉีด PGM-FI 110cc 4 จังหวะ',
+                    'ประหยัดน้ำมันยอดเยี่ยม เหมาะกับการใช้งานทุกวัน',
+                    'โครงสร้างแข็งแรง บำรุงรักษาง่าย อะไหล่พร้อม',
+                    'เลือกสีและรุ่นล้อได้ตามความต้องการ'
+                ]
+            },
+            {
+                id: 'wave125i',
+                category: 'motorcycle',
+                categoryName: 'รถจักรยานยนต์',
+                badge: 'ขายดี',
+                badgeColor: 'bg-amber-500',
+                name: 'New Honda WAVE 125i',
+                subtitle: 'รถครอบครัวพรีเมียม แรงดี นุ่มนวล พร้อมกล่องเก็บของขนาดใหญ่',
+                price: '59,500',
+                image: productIllustrations.wave125i,
+                description: 'ยกระดับความพรีเมียมของรถครอบครัวด้วยสมรรถนะเครื่องยนต์ 125cc เรือนไมล์ชัดเจน และพื้นที่เก็บของใต้เบาะกว้างขวาง',
+                specs: [
+                    'เครื่องยนต์ 125cc หัวฉีด PGM-FI สมรรถนะมั่นคง',
+                    'กล่องเก็บของใต้เบาะขนาดใหญ่ ใส่สัมภาระได้สะดวก',
+                    'ไฟหน้า LED ส่องสว่างชัดเจนทั้งกลางวันและกลางคืน',
+                    'ระบบกันสะเทือนรองรับแรงกระแทกได้ดี'
+                ]
+            },
+            {
+                id: 'pcx160',
+                category: 'motorcycle',
+                categoryName: 'รถจักรยานยนต์',
+                badge: 'HOT SALE',
+                badgeColor: 'bg-jn-accent',
+                name: 'Honda PCX 160',
+                subtitle: 'พรีเมียมออโตเมติก 160cc นั่งสบาย ดีไซน์สปอร์ตหรูหรา',
+                price: '99,500',
+                image: productIllustrations.pcx160,
+                description: 'ตอบโจทย์การเดินทางไกลและขับขี่ในเมืองอย่างเหนือชั้น ด้วยเครื่องยนต์ eSP+ 160cc ท่านั่งสบาย และระบบความปลอดภัยครบครัน',
+                specs: [
+                    'เครื่องยนต์ eSP+ 160cc ให้อัตราเร่งทันใจ',
+                    'เบาะนั่งกว้าง นั่งสบายทั้งผู้ขับขี่และผู้ซ้อน',
+                    'เรือนไมล์ดิจิทัลอ่านค่าชัดเจน พร้อมช่องชาร์จไฟ',
+                    'ดีไซน์หรูหรา ทันสมัยทุกมุมมอง'
+                ]
+            },
+            {
+                id: 'forza350',
+                category: 'motorcycle',
+                categoryName: 'รถจักรยานยนต์',
+                badge: 'PREMIUM',
+                badgeColor: 'bg-jn-dark',
+                name: 'Honda FORZA 350',
+                subtitle: 'บิ๊กสกู๊ตเตอร์สปอร์ตทัวริ่ง สมรรถนะสูง เดินทางไกลมั่นใจ',
+                price: '183,300',
+                image: productIllustrations.forza350,
+                description: 'บิ๊กสกู๊ตเตอร์ระดับพรีเมียมสำหรับสายทัวริ่งและผู้ที่ต้องการพละกำลังสูง ขับขี่นุ่มนวลมั่นคงด้วยความเร็วสูง',
+                specs: [
+                    'เครื่องยนต์สมรรถนะสูง รองรับการเดินทางไกล',
+                    'ชิลด์บังลมหน้าช่วยลดแรงปะทะลมขณะขับขี่',
+                    'พื้นที่เก็บของใต้เบาะขนาดใหญ่พิเศษ',
+                    'ระบบเบรกและช่วงล่างรองรับการขับขี่ทางไกล'
+                ]
+            },
+            {
+                id: 'oil-protech-gold',
+                category: 'oil',
+                categoryName: 'น้ำมันเครื่องและสารหล่อลื่น',
+                badge: 'ของแท้',
+                badgeColor: 'bg-jn-primary',
+                name: 'น้ำมันเครื่อง Honda ProTech Gold 4T',
+                subtitle: 'น้ำมันเครื่องสำหรับรถเกียร์ 4 จังหวะ ปกป้องเครื่องยนต์รอบสูง',
+                price: '295',
+                image: productIllustrations.oilGold,
+                description: 'ช่วยลดการสึกหรอของเครื่องยนต์และชุดเกียร์ ให้การเปลี่ยนเกียร์นุ่มนวล ทนความร้อนได้ดีในการใช้งานต่อเนื่อง',
+                specs: [
+                    'เหมาะสำหรับรถจักรยานยนต์แบบเกียร์ 4 จังหวะ',
+                    'ช่วยรักษาความสะอาดและลดแรงเสียดทานในเครื่องยนต์',
+                    'ทนความร้อนได้ดีเมื่อขับขี่ระยะทางไกล',
+                    'สอบถามขนาดบรรจุและบริการเปลี่ยนถ่ายได้ที่ร้าน'
+                ]
+            },
+            {
+                id: 'oil-protech-at',
+                category: 'oil',
+                categoryName: 'น้ำมันเครื่องและสารหล่อลื่น',
+                badge: 'รถออโต้',
+                badgeColor: 'bg-jn-secondary',
+                name: 'น้ำมันเครื่อง Honda ProTech Ultra 4AT',
+                subtitle: 'น้ำมันเครื่องสำหรับรถจักรยานยนต์เกียร์อัตโนมัติ (AT)',
+                price: '280',
+                image: productIllustrations.oilUltra,
+                description: 'ออกแบบมาเพื่อการทำงานของรถออโตเมติกโดยเฉพาะ ช่วยให้เครื่องยนต์ทำงานลื่นไหล ลดความร้อนสะสม',
+                specs: [
+                    'เหมาะสำหรับ Giorno+, PCX 160, Forza 350 และรถออโตเมติก',
+                    'ช่วยให้เครื่องยนต์เดินเรียบ ตอบสนองดี',
+                    'ช่วยยืดอายุการใช้งานของชิ้นส่วนภายในเครื่องยนต์',
+                    'มีสต็อกพร้อมให้บริการที่ร้าน JN ยานยนต์'
+                ]
+            },
+            {
+                id: 'parts-tire-set',
+                category: 'parts',
+                categoryName: 'อะไหล่และอุปกรณ์ตกแต่ง',
+                badge: 'เกาะถนน',
+                badgeColor: 'bg-jn-primary',
+                name: 'ยางนอก Tubeless ลายสปอร์ต',
+                subtitle: 'ยางนอกแบบไม่มียางใน ยึดเกาะถนนดีเยี่ยม ทั้งทางแห้งและทางเปียก',
+                price: '1,290',
+                image: productIllustrations.tireSet,
+                description: 'ยางนอกลายสปอร์ตช่วยรีดน้ำและเพิ่มความมั่นใจในการเข้าโค้ง รองรับการใช้งานทั้งในเมืองและการเดินทางทั่วไป',
+                specs: [
+                    'โครงสร้างยางแบบ Tubeless แข็งแรง ทนทาน',
+                    'ลายดอกยางช่วยรีดน้ำและยึดเกาะถนนได้ดี',
+                    'มีหลายขนาดให้เลือกตามรุ่นรถจักรยานยนต์',
+                    'สอบถามขนาดยางตรงรุ่นกับทีมงานได้ทันที'
+                ]
+            },
+            {
+                id: 'parts-helmet-gear',
+                category: 'parts',
+                categoryName: 'อะไหล่และอุปกรณ์ตกแต่ง',
+                badge: 'ยอดนิยม',
+                badgeColor: 'bg-amber-500',
+                name: 'ชุดหมวกกันน็อกและอะไหล่ตกแต่ง',
+                subtitle: 'หมวกกันน็อกสวมใส่สบาย พร้อมอะไหล่และอุปกรณ์ตกแต่งรถ',
+                price: '1,450',
+                image: productIllustrations.helmetGear,
+                description: 'เพิ่มความปลอดภัยและความสวยงามให้รถคู่ใจด้วยหมวกกันน็อกและอะไหล่ตกแต่งที่คัดสรรมาให้เลือกชมที่ร้าน',
+                specs: [
+                    'หมวกกันน็อกออกแบบตามหลักสรีรศาสตร์ สวมใส่สบาย',
+                    'มีอะไหล่และอุปกรณ์ตกแต่งเสริมความโดดเด่นให้ตัวรถ',
+                    'ช่วยปกป้องและเพิ่มความมั่นใจในทุกการเดินทาง',
+                    'สามารถเข้ามาดูสินค้าจริงได้ที่ JN ยานยนต์'
+                ]
+            }
+        ];
+
+        const categoryMeta = {
+            all: {
+                title: 'สินค้าทั้งหมด',
+                desc: 'เลือกดูรถจักรยานยนต์ น้ำมันเครื่อง และอะไหล่ตกแต่งที่ตรงกับความต้องการของคุณ'
+            },
+            motorcycle: {
+                title: 'รถจักรยานยนต์',
+                desc: 'รวมรถจักรยานยนต์รุ่นยอดนิยม ทั้งรถครอบครัวและรถออโตเมติกพรีเมียม'
+            },
+            oil: {
+                title: 'น้ำมันเครื่องและสารหล่อลื่น',
+                desc: 'น้ำมันเครื่องคุณภาพสำหรับรถเกียร์และรถออโตเมติก เพื่อการดูแลเครื่องยนต์อย่างต่อเนื่อง'
+            },
+            parts: {
+                title: 'อะไหล่และอุปกรณ์ตกแต่ง',
+                desc: 'ยางนอก หมวกกันน็อก และอุปกรณ์ตกแต่งสำหรับรถจักรยานยนต์'
+            }
+        };
+
+        let currentCategory = 'all';
+        let currentSearchKeyword = '';
+        let activeModalProduct = null;
+        let uploadingProductId = null;
+
+        // โหลดรูปภาพที่เจ้าของร้านอัปโหลดไว้จาก localStorage
+        function loadSavedStoreImages() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('jn_yanyont_custom_images') || '{}');
+                productsData.forEach(item => {
+                    if (saved[item.id]) {
+                        item.image = saved[item.id];
+                    }
+                });
+            } catch (err) {
+                console.warn('ไม่สามารถโหลดรูปภาพที่บันทึกไว้:', err);
+            }
+        }
+
+        function saveStoreImage(productId, dataUrl) {
+            try {
+                const saved = JSON.parse(localStorage.getItem('jn_yanyont_custom_images') || '{}');
+                saved[productId] = dataUrl;
+                localStorage.setItem('jn_yanyont_custom_images', JSON.stringify(saved));
+            } catch (err) {
+                console.warn('ไม่สามารถบันทึกรูปภาพลงเบราว์เซอร์ได้:', err);
+            }
+        }
+
+        // อัปเดตตัวนับจำนวนสินค้าในแต่ละหมวดหมู่
+        function updateCategoryCounts() {
+            const counts = {
+                all: productsData.length,
+                motorcycle: productsData.filter(p => p.category === 'motorcycle').length,
+                oil: productsData.filter(p => p.category === 'oil').length,
+                parts: productsData.filter(p => p.category === 'parts').length
+            };
+
+            document.getElementById('count-all').textContent = counts.all;
+            document.getElementById('count-motorcycle').textContent = counts.motorcycle;
+            document.getElementById('count-oil').textContent = counts.oil;
+            document.getElementById('count-parts').textContent = counts.parts;
+        }
+
+        // แสดงการ์ดสินค้าลงในกริด
+        function renderProducts(items) {
+            const grid = document.getElementById('products-grid');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('visible-count').textContent = items.length;
+
+            if (items.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = items.map(item => `
+                <article class="product-card bg-white rounded-3xl border border-cyan-200/90 hover:border-jn-primary shadow-sm flex flex-col justify-between overflow-hidden group">
+                    <div>
+                        <div class="relative bg-gradient-to-b from-jn-soft to-cyan-50/70 p-4 h-52 sm:h-56 flex items-center justify-center overflow-hidden border-b border-cyan-100">
+                            <img
+                                src="${item.image}"
+                                alt="${item.name}"
+                                onclick="openProductModal('${item.id}')"
+                                class="cursor-pointer w-full h-full object-contain rounded-xl transform group-hover:scale-105 transition duration-300"
+                            >
+
+                            <span class="absolute top-3 left-3 ${item.badgeColor} text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">
+                                ${item.badge}
+                            </span>
+
+                            <span class="absolute top-3 right-3 bg-white/95 text-jn-dark text-[11px] font-bold px-2.5 py-1 rounded-lg border border-cyan-200 shadow-sm">
+                                ${item.categoryName}
+                            </span>
+
+                            <button
+                                type="button"
+                                onclick="triggerImageUpload('${item.id}')"
+                                title="อัปโหลดหรือเปลี่ยนรูปภาพจริงของสินค้านี้"
+                                class="absolute bottom-3 right-3 bg-white/95 hover:bg-jn-primary text-jn-dark hover:text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-cyan-200 shadow-sm transition flex items-center gap-1"
+                            >
+                                <i class="fa-solid fa-camera"></i> เปลี่ยนรูป
+                            </button>
+                        </div>
+
+                        <div class="p-5">
+                            <h3 onclick="openProductModal('${item.id}')" class="cursor-pointer text-lg sm:text-xl font-extrabold text-jn-dark group-hover:text-jn-primary transition line-clamp-1">
+                                ${item.name}
+                            </h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1 line-clamp-2 min-h-[2.5rem]">
+                                ${item.subtitle}
+                            </p>
+
+                            <div class="mt-4 flex items-center justify-between bg-jn-soft/80 border border-cyan-200/80 rounded-2xl px-3.5 py-2.5">
+                                <div>
+                                    <span class="text-[11px] text-slate-500 font-medium block">ราคาแนะนำ</span>
+                                    <div class="flex items-baseline gap-1">
+                                        <span class="text-2xl font-extrabold text-jn-accent">${item.price}</span>
+                                        <span class="text-xs font-bold text-jn-dark">บาท</span>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-bold text-jn-secondary bg-white px-2.5 py-1 rounded-lg border border-cyan-200">
+                                    ${item.categoryName}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-5 pb-5 pt-0 grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="openProductModal('${item.id}')" class="py-2.5 px-3 rounded-xl bg-jn-dark hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-eye text-jn-light"></i> ดูรายละเอียด
+                        </button>
+                        <button type="button" onclick="copyProductLineInquiry('${item.id}')" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                            <i class="fa-brands fa-line text-base"></i> สอบถามผ่าน LINE
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // กรองสินค้าตามหมวดหมู่และคำค้นหา
+        function filterProducts(category) {
+            currentCategory = category;
+
+            const meta = categoryMeta[category] || categoryMeta.all;
+            document.getElementById('active-category-heading').textContent = meta.title;
+            document.getElementById('active-category-desc').textContent = meta.desc;
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-cat') === category;
+                const badge = btn.querySelector('span[id^="count-"]');
+
+                if (isActive) {
+                    btn.className = 'cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-primary text-white shadow-md';
+                    if (badge) badge.className = 'px-2 py-0.5 rounded-full text-xs font-extrabold bg-white/25 text-white';
+                } else {
+                    btn.className = 'cat-btn px-4 py-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-between gap-2 transition bg-jn-soft/70 text-jn-dark hover:bg-jn-light';
+                    if (badge) badge.className = 'px-2 py-0.5 rounded-full text-xs font-extrabold bg-white text-jn-secondary border border-cyan-200';
+                }
+            });
+
+            applyProductFilters();
+        }
+
+        function selectCategoryAndScroll(category, targetSelector) {
+            filterProducts(category);
+            const target = document.querySelector(targetSelector);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function syncSearchAndFilter(value) {
+            currentSearchKeyword = value.trim().toLowerCase();
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (currentSearchKeyword.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            applyProductFilters();
+        }
+
+        function clearAllSearch() {
+            const input = document.getElementById('header-search-input');
+            input.value = '';
+            syncSearchAndFilter('');
+            input.focus();
+        }
+
+        function applyProductFilters() {
+            const filtered = productsData.filter(item => {
+                const matchCategory = currentCategory === 'all' || item.category === currentCategory;
+                const matchKeyword = !currentSearchKeyword ||
+                    item.name.toLowerCase().includes(currentSearchKeyword) ||
+                    item.subtitle.toLowerCase().includes(currentSearchKeyword) ||
+                    item.categoryName.toLowerCase().includes(currentSearchKeyword) ||
+                    item.description.toLowerCase().includes(currentSearchKeyword);
+                return matchCategory && matchKeyword;
+            });
+
+            renderProducts(filtered);
+        }
+
+        function resetFilters() {
+            document.getElementById('header-search-input').value = '';
+            currentSearchKeyword = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            filterProducts('all');
+        }
+
+        // เปิดปิดเมนูมือถือ
+        function toggleMobileMenu(forceState) {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-menu-icon');
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
+
+            if (shouldOpen) {
+                menu.classList.remove('hidden');
+                icon.className = 'fa-solid fa-xmark text-lg';
+            } else {
+                menu.classList.add('hidden');
+                icon.className = 'fa-solid fa-bars text-lg';
+            }
+        }
+
+        // เปิดหน้าต่าง Modal รายละเอียดสินค้า
+        function openProductModal(productId) {
+            const item = productsData.find(p => p.id === productId);
+            if (!item) return;
+
+            activeModalProduct = item;
+            document.getElementById('modal-category-badge').textContent = item.categoryName;
+
+            const promoTag = document.getElementById('modal-promo-tag');
+            promoTag.textContent = item.badge;
+            promoTag.className = `${item.badgeColor} text-white text-xs font-extrabold px-2.5 py-1 rounded-full`;
+
+            document.getElementById('modal-title').textContent = item.name;
+            document.getElementById('modal-subtitle').textContent = item.subtitle;
+            document.getElementById('modal-price').textContent = item.price;
+            document.getElementById('modal-desc').textContent = item.description;
+
+            const imgEl = document.getElementById('modal-product-img');
+            imgEl.src = item.image;
+            imgEl.alt = item.name;
+
+            const specsList = document.getElementById('modal-specs-list');
+            specsList.innerHTML = item.specs.map(spec => `
+                <li class="flex items-start gap-2">
+                    <i class="fa-solid fa-circle-check text-jn-primary mt-1 shrink-0"></i>
+                    <span>${spec}</span>
+                </li>
+            `).join('');
+
+            document.getElementById('modal-upload-btn').onclick = () => triggerImageUpload(item.id);
+            document.getElementById('modal-copy-line-btn').onclick = () => copyProductLineInquiry(item.id);
+
+            document.getElementById('product-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+            activeModalProduct = null;
+        }
+
+        function handleModalBackdropClick(event) {
+            if (event.target.id === 'product-modal') {
+                closeProductModal();
+            }
+        }
+
+        function prefillContactFromModal() {
+            if (!activeModalProduct) return;
+            const modelInput = document.getElementById('contact-model');
+            const msgInput = document.getElementById('contact-message');
+            modelInput.value = activeModalProduct.name;
+            if (!msgInput.value.trim()) {
+                msgInput.value = `สนใจสอบถามข้อมูลและราคาของ ${activeModalProduct.name} (ราคาแนะนำ ${activeModalProduct.price} บาท) ที่ร้าน JN ยานยนต์`;
+            }
+            closeProductModal();
+        }
+
+        // อัปโหลดรูปภาพจริงของสินค้า
+        function triggerImageUpload(productId) {
+            uploadingProductId = productId;
+            const input = document.getElementById('store-image-uploader');
+            input.value = '';
+            input.click();
+        }
+
+        function handleStoreImageFile(event) {
+            const file = event.target.files[0];
+            if (!file || !uploadingProductId) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                const product = productsData.find(p => p.id === uploadingProductId);
+                if (product) {
+                    product.image = dataUrl;
+                    saveStoreImage(product.id, dataUrl);
+                    applyProductFilters();
+
+                    if (activeModalProduct && activeModalProduct.id === product.id) {
+                        document.getElementById('modal-product-img').src = dataUrl;
+                    }
+                    showToast(`อัปเดตรูปภาพ "${product.name}" เรียบร้อยแล้ว`);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // คัดลอกข้อความสอบถามรุ่น/สินค้าสำหรับส่งทาง LINE
+        function copyProductLineInquiry(productId) {
+            const item = productsData.find(p => p.id === productId);
+            if (!item) return;
+
+            const message = `สวัสดีครับ/ค่ะ ร้าน JN ยานยนต์ สนใจสอบถาม "${item.name}" (${item.categoryName}) ราคาแนะนำ ${item.price} บาท รบกวนขอข้อมูลเพิ่มเติมด้วยครับ/ค่ะ`;
+            copyTextWithToast(message, `คัดลอกข้อความสอบถาม "${item.name}" สำหรับส่ง LINE แล้ว`);
+        }
+
+        function copyInquiryFormSummary() {
+            const name = document.getElementById('contact-name').value.trim() || '-';
+            const phone = document.getElementById('contact-phone').value.trim() || '-';
+            const topic = document.getElementById('contact-topic').value;
+            const model = document.getElementById('contact-model').value.trim() || '-';
+            const detail = document.getElementById('contact-message').value.trim() || 'ขอสอบถามข้อมูลเพิ่มเติมครับ/ค่ะ';
+
+            const summary = `สวัสดีครับ/ค่ะ ร้าน JN ยานยนต์\nหัวข้อ: ${topic}\nรุ่น/สินค้า: ${model}\nผู้ติดต่อ: ${name} (${phone})\nข้อความ: ${detail}`;
+            copyTextWithToast(summary, 'คัดลอกข้อความสำหรับส่ง LINE เรียบร้อยแล้ว');
+        }
+
+        function copyTextWithToast(text, successMsg) {
+            try {
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = text;
+                tempTextarea.setAttribute('readonly', '');
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.left = '-9999px';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextarea);
+                showToast(successMsg);
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองใหม่อีกครั้ง');
+            }
+        }
+
+        // ส่งฟอร์มติดต่อเราและแจ้งผลยืนยันทันที
+        function handleContactSubmit(event) {
+            event.preventDefault();
+
+            const name = document.getElementById('contact-name').value.trim();
+            const phone = document.getElementById('contact-phone').value.trim();
+            const topic = document.getElementById('contact-topic').value;
+            const model = document.getElementById('contact-model').value.trim();
+            const message = document.getElementById('contact-message').value.trim();
+
+            const confirmBox = document.getElementById('contact-confirmation');
+            const confirmText = document.getElementById('contact-confirmation-text');
+
+            confirmText.innerHTML = `
+                <p class="font-extrabold text-emerald-950">บันทึกข้อความสอบถามเรียบร้อยแล้ว</p>
+                <p class="mt-1">
+                    ขอบคุณคุณ <strong>${escapeHtml(name)}</strong> สำหรับการติดต่อ <strong>JN ยานยนต์</strong>
+                    ในหัวข้อ <strong>${escapeHtml(topic)}</strong>${model ? ` (รุ่น/สินค้า: <strong>${escapeHtml(model)}</strong>)` : ''}
+                    ระบบได้บันทึกข้อมูลติดต่อกลับที่ <strong>${escapeHtml(phone)}</strong> และข้อความ: <em>"${escapeHtml(message)}"</em>
+                </p>
+            `;
+
+            confirmBox.classList.remove('hidden');
+            confirmBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            showToast('ส่งข้อความสอบถามถึงร้าน JN ยานยนต์ เรียบร้อยแล้ว');
+            event.target.reset();
+        }
+
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-box');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        // เริ่มต้นการทำงานของเว็บไซต์
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedStoreImages();
+            updateCategoryCounts();
+            filterProducts('all');
+        });
+    </script>
+</body>
+</html>
